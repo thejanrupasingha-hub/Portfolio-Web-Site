@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thejan Rupasingha — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1c1d24;
+    --panel: #24262f;
+    --panel-2: #2c2e39;
+    --line: #383b47;
+    --text: #e9e7e2;
+    --muted: #8b8d98;
+    --accent: #9fef6c;
+    --accent-2: #ff8a5c;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  :root[data-theme="light"]{
+    --bg: #f5f5f0;
+    --panel: #ffffff;
+    --panel-2: #eeece6;
+    --line: #dcdad3;
+    --text: #1c1d24;
+    --muted: #6b6d78;
+    --accent: #4a9d3f;
+    --accent-2: #d9663e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    transition:background .2s, color .2s;
+  }
+  ::selection{background:var(--accent);color:#10110f;}
+
+  a{color:inherit;text-decoration:none;}
+
+ /* ---------- Cursor glow ---------- */
+  #cursor-glow{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:1;
+    opacity:0;
+    transition:opacity .4s ease;
+    background:radial-gradient(
+      300px circle at var(--glow-x, 50%) var(--glow-y, 50%),
+      rgba(159,239,108,0.10),
+      rgba(159,239,108,0.04) 35%,
+      transparent 60%
+    );
+  }
+  #cursor-glow.active{opacity:1;}
+ 
+  /* everything else needs to sit above the glow layer */
+  .titlebar, .editor{position:relative;z-index:2;}
+
+  /* ---------- Top bar (mimics editor title bar) ---------- */
+  .titlebar{
+    height:44px;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    padding:0 16px;
+    gap:8px;
+    position:sticky;
+    top:0;
+    z-index:100;
+  }
+  .dots{display:flex;gap:6px;margin-right:14px;}
+  .dot{width:10px;height:10px;border-radius:50%;}
+  .dot.r{background:#ff5f56;}
+  .dot.y{background:#ffbd2e;}
+  .dot.g{background:#27c93f;}
+  .titlebar-name{font-family:var(--mono);font-size:13px;color:var(--muted);
+  }
+#theme-toggle{
+    margin-left:auto;
+    background:none;
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:6px;
+    width:30px;height:30px;
+    cursor:pointer;
+    font-size:14px;
+    display:flex;align-items:center;justify-content:center;
+    transition:border-color .15s;
+  }
+  #theme-toggle:hover{border-color:var(--accent);
+  }
+  /* ---------- Layout: sidebar "file explorer" + main pane ---------- */
+  .editor{
+    display:grid;
+    grid-template-columns:240px 1fr;
+    min-height:calc(100vh - 44px);
+  }
+  .sidebar{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:24px 0;
+    position:sticky;
+    top:44px;
+    align-self:start;
+    height:calc(100vh - 44px);
+    overflow-y:auto;
+  }
+  .sidebar-label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    padding:0 20px 12px;
+  }
+  .file-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 20px;
+    font-family:var(--mono);
+    font-size:13.5px;
+    color:var(--muted);
+    cursor:pointer;
+    border-left:2px solid transparent;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .file-item:hover{background:var(--panel-2);color:var(--text);}
+  .file-item.active{
+    background:var(--panel-2);
+    color:var(--accent);
+    border-left:2px solid var(--accent);
+  }
+  .file-icon{font-size:13px;opacity:.8;}
+
+  .sidebar-foot{
+    margin-top:28px;
+    padding:0 20px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted);
+  }
+  .sidebar-foot .line{display:flex;justify-content:space-between;padding:4px 0;border-top:1px dashed var(--line);}
+
+  /* ---------- Main content ---------- */
+  main{padding:0;}
+  .pane{
+    max-width:880px;
+    margin:0 auto;
+    padding:64px 32px 96px;
+    scroll-margin-top:64px;
+    
+  }
+  .tag{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--accent-2);
+    letter-spacing:.06em;
+  }
+  h1{
+    font-family:var(--mono);
+    font-weight:800;
+    font-size:clamp(32px,5vw,52px);
+    line-height:1.1;
+    margin:10px 0 16px;
+  }
+  h1 .blink{
+    display:inline-block;
+    width:.5ch;
+    background:var(--accent);
+    color:var(--accent);
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
+  h2{
+    font-family:var(--mono);
+    font-size:22px;
+    color:var(--text);
+    margin-bottom:28px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  h2 .num{color:var(--accent);}
+  p.lead{
+    font-size:17px;
+    color:#cfcdc8;
+    max-width:60ch;
+  }
+  :root[data-theme="light"] p.lead{color:#4a4c56;}
+  .muted{color:var(--muted);}
+
+  .hero-bottom{
+    margin-top:40px;
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .btn{
+    font-family:var(--mono);
+    font-size:13.5px;
+    padding:11px 20px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    transition:border-color .15s, color .15s, transform .15s;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn.primary{background:var(--accent);color:#10110f;border-color:var(--accent);font-weight:700;}
+  .btn.primary:hover{transform:translateY(-2px);}
+  .btn.ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+  .photo-row{
+    margin-top:48px;
+    display:flex;
+    gap:28px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .photo-frame{
+    width:180px;height:180px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    flex-shrink:0;
+    overflow:hidden;
+  }
+  .photo-frame img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* ---------- Education ---------- */
+  .edu-item{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:8px;
+    padding:22px 24px;
+    margin-bottom:16px;
+  }
+  .edu-item .top-row{
+    display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+  }
+  .edu-item h3{font-family:var(--mono);font-size:17px;color:var(--text);}
+  .edu-item .period{font-family:var(--mono);font-size:12.5px;color:var(--accent-2);}
+  .edu-item p{color:var(--muted);font-size:14.5px;margin-top:6px;}
+
+  /* ---------- Projects ---------- */
+  .project-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  @media(max-width:680px){.project-grid{grid-template-columns:1fr;}}
+  .project-card{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:8px;
+    padding:22px;
+    display:flex;flex-direction:column;gap:10px;
+    transition:border-color .15s, transform .15s;
+  }
+  .project-card:hover{border-color:var(--accent);transform:translateY(-3px);}
+  .project-card h3{font-family:var(--mono);font-size:16px;}
+  .project-card p{color:var(--muted);font-size:14px;}
+  .stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;}
+  .chip{
+    font-family:var(--mono);font-size:11px;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:3px 9px;
+    border-radius:99px;
+  }
+  .project-links{display:flex;gap:14px;margin-top:6px;}
+  .project-links a{font-family:var(--mono);font-size:12.5px;color:var(--accent);border-bottom:1px solid transparent;}
+  .project-links a:hover{border-color:var(--accent);}
+
+  /* ---------- Achievements ---------- */
+  .ach-list{list-style:none;}
+  .ach-list li{
+    display:flex;gap:14px;
+    padding:16px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .ach-list li:last-child{border-bottom:none;}
+  .ach-icon{font-family:var(--mono);color:var(--accent);}
+  .ach-list h3{font-family:var(--mono);font-size:15px;margin-bottom:3px;}
+  .ach-list p{color:var(--muted);font-size:13.5px;}
+
+  /* ---------- Contact ---------- */
+  .contact-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:16px;
+    margin-top:8px;
+  }
+  .contact-card{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:8px;
+    padding:20px;
+    transition:border-color .15s, transform .15s;
+  }
+  .contact-card:hover{border-color:var(--accent);transform:translateY(-3px);}
+  .contact-card .label{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .contact-card .value{font-family:var(--mono);font-size:15px;margin-top:6px;color:var(--text);}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:28px 32px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted);
+    text-align:center;
+    position:relative;
+    z-index:2;
+  }
+
+  /* ---------- Chatbot widget ---------- */
+  #chat-toggle{
+    position:fixed;
+    bottom:24px;right:24px;
+    width:54px;height:54px;
+    border-radius:50%;
+    background:var(--accent);
+    color:#10110f;
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;
+    cursor:pointer;
+    border:none;
+    box-shadow:0 6px 18px rgba(0,0,0,.4);
+    z-index:200;
+  }
+  #chat-window{
+    position:fixed;
+    bottom:90px;right:24px;
+    width:320px;
+    max-height:420px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    display:none;
+    flex-direction:column;
+    overflow:hidden;
+    z-index:200;
+    box-shadow:0 12px 32px rgba(0,0,0,.5);
+  }
+  #chat-window.open{display:flex;}
+  #chat-head{
+    background:var(--panel-2);
+    padding:12px 16px;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--accent);
+    border-bottom:1px solid var(--line);
+  }
+  #chat-body{
+    flex:1;
+    padding:14px 16px;
+    overflow-y:auto;
+    display:flex;flex-direction:column;gap:10px;
+    font-size:13.5px;
+  }
+  .msg{padding:8px 12px;border-radius:8px;max-width:85%;}
+  .msg.bot{background:var(--panel-2);color:var(--text);align-self:flex-start;}
+  .msg.user{background:var(--accent);color:#10110f;align-self:flex-end;}
+  #chat-input-row{display:flex;border-top:1px solid var(--line);}
+  #chat-input{
+    flex:1;background:transparent;border:none;color:var(--text);
+    padding:12px;font-family:var(--sans);font-size:13.5px;outline:none;
+  }
+  #chat-send{
+    background:none;border:none;color:var(--accent);
+    padding:0 16px;cursor:pointer;font-family:var(--mono);font-size:13px;
+  }
+
+  /* mobile sidebar collapse */
+  @media(max-width:760px){
+    .editor{grid-template-columns:1fr;}
+    .sidebar{
+      position:sticky;top:44px;height:auto;
+      display:flex;overflow-x:auto;padding:12px 0;
+    }
+    .sidebar-label,.sidebar-foot{display:none;}
+    .file-item{border-left:none;border-bottom:2px solid transparent;white-space:nowrap;}
+    .file-item.active{border-left:none;border-bottom:2px solid var(--accent);}
+  }
+
+  @media(hover:none){
+    #cursor-glow{display:none;}
+  }
+
+  /* ---------- Click animation (ripple + press) ---------- */
+  .clickable{
+    position:relative;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .clickable:active{
+    transform:scale(.96);
+  }
+  .ripple{
+    position:absolute;
+    border-radius:50%;
+    transform:scale(0);
+    background:rgba(159,239,108,0.45);
+    pointer-events:none;
+    animation:ripple-anim .6s ease-out forwards;
+  }
+  :root[data-theme="light"] .ripple{
+    background:rgba(74,157,63,0.35);
+  }
+  @keyframes ripple-anim{
+    to{
+      transform:scale(2.8);
+      opacity:0;
+    }
+  }
+
+</style>
+</head>
+<body>
+
+<div id="cursor-glow"></div>
+
+<div class="titlebar">
+  <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+  <span class="titlebar-name">Thejan Rupasingha</span>
+  <button id="theme-toggle" class="clickable" aria-label="Toggle light/dark theme"><span id="theme-icon">🌙</span></button>
+</div>
+
+<div class="editor">
+  <!-- SIDEBAR / FILE EXPLORER -->
+  <aside class="sidebar">
+    <div class="sidebar-label">Explorer</div>
+    <nav>
+      <div class="file-item clickable active" data-target="about"><span class="file-icon">📄</span> about.me</div>
+      <div class="file-item clickable" data-target="education"><span class="file-icon">🎓</span> education.level</div>
+      <div class="file-item clickable" data-target="projects"><span class="file-icon">📂</span> projects</div>
+      <div class="file-item clickable" data-target="achievements"><span class="file-icon">🏆</span> achievements</div>
+      <div class="file-item clickable" data-target="contact"><span class="file-icon">✉️</span> contact.me</div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="line"><span>branch</span><span>main</span></div>
+      <div class="line"><span>status</span><span style="color:var(--accent)">open to work</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <!-- ABOUT -->
+    <section id="about" class="pane">
+      <span class="tag">//Welcome</span>
+      <h1>Hi, I'm Thejan Rupasingha<span class="blink">&nbsp;</span></h1>
+      <p class="lead">
+        I'm undergraduate majoring in Cybersecurity, my interests are defined by my desire to protect digital systems and overcome security-related problems. My education in network security, operating systems, ethical hacking provides me with solid theoretical knowledge and project work has helped me gain practical experience in programming (Python and MATLAB), and cyber security. I am always ready to use my knowledge in practice and learn new technologies.
+      </p>
+      <div class="photo-row">
+        <div class="photo-frame">
+          <img src="profile pic.jpg" alt="Thejan Rupasingha">
+        </div>
+        <p class="muted" style="max-width:36ch;font-size:14px;"></p>
+      </div>
+      <div class="hero-bottom">
+        <a class="btn primary clickable" href="#contact">Contact me</a>
+        <a class="btn ghost clickable" href="#projects">View projects</a>
+        <a class="btn ghost clickable" href="https://raw.githubusercontent.com/thejanrupasingha-hub/Portfolio-Web-Site/main/Professional%20CV.pdf" download>Download CV</a>
+      </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section id="education" class="pane">
+      <h2><span class="num">02.</span> Education  🎓</h2>
+
+      <div class="edu-item">
+        <div class="top-row">
+          <h3>BSc (Hons) Cyber Security</h3>
+          <span class="period">2025 — Present</span>
+        </div>
+        <p>Sri Lanka Technology Campus · Faculty of Computing & IT.</p>
+      </div>
+
+      <div class="edu-item">
+        <div class="top-row">
+          <h3>GCE Advanced Level</h3>
+          <span class="period">2021 — 2023</span>
+        </div>
+        <p>Siri Piyarathana National College · ART stream — Grade C,C,S .</p>
+      </div>
+
+      <div class="edu-item">
+        <div class="top-row">
+          <h3>GCE Ordinary Level</h3>
+          <span class="period">2015 — 2021</span>
+        </div>
+        <p>Siri Piyarathana National Collage .</p>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="pane">
+      <h2><span class="num">03.</span> Projects  📂</h2>
+      <div class="project-grid">
+
+        <div class="project-card clickable">
+          <h3>Library Management System</h3>
+          <p>Easy to add new books, get stock and borrow books hanling.</p>
+          <div class="stack">
+            <span class="chip">Python</span><span class="chip">Tkinter</span>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/thejanrupasingha-hub" target="_blank">github →</a>
+            <a href="#" target="_blank">live demo →</a>
+          </div>
+        </div>
+
+        <div class="project-card clickable">
+          <h3>On-going Hospital Management System</h3>
+          <p>Easy to handle system by hospital administration and Advance HMS user experience.</p>
+          <div class="stack">
+            <span class="chip">Java</span><span class="chip">SQL</span><span class="chip">SQLite</span>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/thejanrupasingha-hub" target="_blank">github →</a>
+            <a href="#" target="_blank">live demo →</a>
+          </div>
+        </div>
+
+        <div class="project-card clickable">
+          <h3>On-going School Attendance Marking System</h3>
+          <p>Correctly add attendance.</p>
+          <div class="stack">
+            <span class="chip">HTML</span><span class="chip">JavaScript</span><span class="chip">CSS</span>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/thejanrupasingha-hub" target="_blank">github →</a>
+          </div>
+        </div>
+
+        <div class="project-card clickable">
+          <h3>On-going GPA Calculating System</h3>
+          <p>Student easy to can calculate their GPA.</p>
+          <div class="stack">
+            <span class="chip">HTML</span><span class="chip">CSS</span>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/thejanrupasingha-hub" target="_blank">github →</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section id="achievements" class="pane">
+      <h2><span class="num">04.</span> Achievements  🏆</h2>
+      <ul class="ach-list">
+        <li>
+          <span class="ach-icon">[✓]</span>
+          <div>
+            <h3>CISCO Cetified Network Associate</h3>
+            <p>CISCO · 2023 — // TODO : Add date.</p>
+          </div>
+        </li>
+        <li>
+          <span class="ach-icon">[✓]</span>
+          <div>
+            <h3>//TODO: Certificate or award name</h3>
+            <p>Issuing body · 2023</p>
+          </div>
+        </li>
+        <li>
+          <span class="ach-icon">[✓]</span>
+          <div>
+            <h3>Online Networking course</h3>
+            <p>Coursera · ongoing.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="pane">
+      <h2><span class="num">05.</span> Contact  📧</h2>
+      <p class="lead" style="margin-bottom:24px;">
+        Feel free to reach out — I'm always happy to talk about projects, internships,
+        or just to connect.
+      </p>
+      <div class="contact-grid">
+        <a class="contact-card clickable" href="mailto:thejanrupasingha@gmail.com">
+          <div class="label">Email</div>
+          <div class="value">thejanrupasingha@gmail.com</div>
+        </a>
+        <a class="contact-card clickable" href="https://github.com/thejanrupasingha-hub" target="_blank">
+          <div class="label">GitHub</div>
+          <div class="value">thejanrupasingha-hub</div>
+        </a>
+        <a class="contact-card clickable" href="https://www.linkedin.com/in/thejan-rupasingha-765935229?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank">
+          <div class="label">LinkedIn</div>
+          <div class="value">linkedin.com/in/thejanrup</div>
+        </a>
+        <a class="contact-card clickable" href="tel:+94754780133">
+          <div class="label">Phone</div>
+          <div class="value">+94 75 478 0133</div>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      © <span id="year"></span> Thejan Rupasingha — built with HTML &amp; CSS — deployed on GitHub Page
+    </footer>
+  </main>
+</div>
+
+<!-- CHATBOT WIDGET -->
+<button id="chat-toggle" class="clickable" aria-label="Open chat assistant">💬</button>
+<div id="chat-window">
+  <div id="chat-head">assistant.bot — ask me about Your Name</div>
+  <div id="chat-body"></div>
+  <div id="chat-input-row">
+    <input id="chat-input" type="text" placeholder="Ask about my skills, projects..." />
+    <button id="chat-send" class="clickable">Send</button>
+  </div>
+</div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ---------------- Click ripple animation ---------------- */
+document.querySelectorAll('.clickable').forEach(el=>{
+  el.addEventListener('click', function(e){
+    const rect = this.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.width = ripple.style.height = `${size}px`;
+    ripple.style.left = `${(e.clientX ?? rect.left + rect.width/2) - rect.left - size/2}px`;
+    ripple.style.top = `${(e.clientY ?? rect.top + rect.height/2) - rect.top - size/2}px`;
+    this.appendChild(ripple);
+    ripple.addEventListener('animationend', ()=> ripple.remove());
+  });
+});
+
+/* ---------------- Theme toggle ---------------- */
+const themeToggle = document.getElementById('theme-toggle');
+const themeIcon = document.getElementById('theme-icon');
+const root = document.documentElement;
+ 
+const savedTheme = localStorage.getItem('theme');
+if(savedTheme === 'light'){
+  root.setAttribute('data-theme', 'light');
+  themeToggle.textContent = '☀️';
+}
+ 
+themeToggle.addEventListener('click', ()=>{
+  const isLight = root.getAttribute('data-theme') === 'light';
+  if(isLight){
+    root.removeAttribute('data-theme');
+    themeToggle.textContent = '🌙';
+    localStorage.setItem('theme', 'dark');
+  } else {
+    root.setAttribute('data-theme', 'light');
+    themeToggle.textContent = '☀️';
+    localStorage.setItem('theme', 'light');
+  }
+  updateGlowVisibility();
+});
+
+const cursorGlow = document.getElementById('cursor-glow');
+ 
+function isDarkTheme(){
+  return root.getAttribute('data-theme') !== 'light';
+}
+ 
+function updateGlowVisibility(){
+  cursorGlow.classList.toggle('active', isDarkTheme());
+}
+updateGlowVisibility();
+ 
+let glowRAF = null;
+window.addEventListener('mousemove', (e)=>{
+  if(!isDarkTheme()) return;
+  if(glowRAF) cancelAnimationFrame(glowRAF);
+  glowRAF = requestAnimationFrame(()=>{
+    cursorGlow.style.setProperty('--glow-x', `${e.clientX}px`);
+    cursorGlow.style.setProperty('--glow-y', `${e.clientY}px`);
+  });
+});
+
+// Sidebar active-state on scroll + click
+const fileItems = document.querySelectorAll('.file-item');
+const panes = document.querySelectorAll('.pane');
+
+fileItems.forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.getElementById(item.dataset.target).scrollIntoView({behavior:'smooth'});
+  });
+});
+
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      fileItems.forEach(f=>f.classList.remove('active'));
+      const match = document.querySelector(`.file-item[data-target="${entry.target.id}"]`);
+      if(match) match.classList.add('active');
+    }
+  });
+},{threshold:0.4});
+panes.forEach(p=>observer.observe(p));
+
+/* ---------------- Simple rule-based chatbot ----------------
+   No API key / backend needed. Replace YOUR_INFO below with
+   your own details, or swap this for a real API call (see the
+   commented section at the bottom) if you want a true AI chatbot. */
+const YOUR_INFO = {
+  name: "Thejan Rupasingha",
+  skills: "JavaScript, React, Node.js, Python, Java, and SQL",
+  education: "BSc (Hons) Cyber Security",
+  projects: "a few web apps and tools — check the projects section above for details",
+  contact: "you can reach me via the contact section, or email me directly",
+};
+
+function botReply(input){
+  const q = input.toLowerCase();
+  if(q.includes('skill')) return `I work mainly with ${YOUR_INFO.skills}.`;
+  if(q.includes('project')) return `I've built ${YOUR_INFO.projects}.`;
+  if(q.includes('education') || q.includes('study') || q.includes('degree')) return `I'm studying for a ${YOUR_INFO.education}.`;
+  if(q.includes('contact') || q.includes('email') || q.includes('reach')) return `${YOUR_INFO.contact}.`;
+  if(q.includes('hi') || q.includes('hello') || q.includes('hey')) return `Hey! I'm ${YOUR_INFO.name}'s portfolio assistant. Ask me about skills, projects, or education.`;
+  return "I'm a simple demo assistant for now — try asking about my skills, projects, education, or how to get in touch.";
+}
+
+const chatToggle = document.getElementById('chat-toggle');
+const chatWindow = document.getElementById('chat-window');
+const chatBody = document.getElementById('chat-body');
+const chatInput = document.getElementById('chat-input');
+const chatSend = document.getElementById('chat-send');
+
+chatToggle.addEventListener('click', ()=>{
+  chatWindow.classList.toggle('open');
+  if(chatBody.children.length === 0){
+    addMsg("Hi! Ask me about my skills, projects, or education.", 'bot');
+  }
+});
+
+function addMsg(text, who){
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  div.textContent = text;
+  chatBody.appendChild(div);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function sendMsg(){
+  const val = chatInput.value.trim();
+  if(!val) return;
+  addMsg(val, 'user');
+  chatInput.value = '';
+  setTimeout(()=> addMsg(botReply(val), 'bot'), 350);
+}
+
+chatSend.addEventListener('click', sendMsg);
+chatInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') sendMsg(); });
+
+/* ---------------- Optional: real AI-powered chatbot ----------------
+To make this a genuine AI chatbot (instead of the rule-based demo above),
+replace botReply() with a call to an LLM API from your own backend
+(never call a paid API directly from client-side JS with an exposed key).
+Example using a serverless function you control:
+
+async function botReply(input){
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ message: input })
+  });
+  const data = await res.json();
+  return data.reply;
+}
+------------------------------------------------------------------- */
+</script>
+
+</body>
+</html>
